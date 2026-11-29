@@ -15,7 +15,8 @@ def iterdump(connection):
     FROM "sqlite_master"
         WHERE "sql" NOT NULL AND
         "type" == 'table'
-        ORDER BY "name"
+        -- AUTOINCREMENT tables create and populate sqlite_sequence on restore.
+        ORDER BY "name" = 'sqlite_sequence', "name"
     """
     schema_res = cu.execute(q)
     for table_name, type, sql in schema_res.fetchall():

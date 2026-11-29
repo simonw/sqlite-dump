@@ -49,3 +49,18 @@ def test_fts(db_and_path, tmpdir, fts_version):
         + "                content=[dogs]\n"
         + "            )"
     )
+
+
+def test_restore_autoincrement_sequence():
+    source = sqlite3.connect(":memory:")
+    source.executescript("""
+        CREATE TABLE widgets(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+        INSERT INTO widgets(name) VALUES ('first'), ('second');
+        DELETE FROM widgets WHERE id = 2;
+    """)
+    restored = sqlite3.connect(":memory:")
+    restored.executescript("\n".join(iterdump(source)))
+    restored.execute("INSERT INTO widgets(name) VALUES ('third')")
+    assert restored.execute("SELECT id, name FROM widgets ORDER BY id").fetchall() == [
+        (1, "first"), (3, "third")
+    ]
