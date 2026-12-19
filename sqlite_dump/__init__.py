@@ -47,12 +47,14 @@ def iterdump(connection):
         table_name_ident = table_name.replace('"', '""')
         res = cu.execute('PRAGMA table_info("{0}")'.format(table_name_ident))
         column_names = [str(table_info[1]) for table_info in res.fetchall()]
-        q = """SELECT 'INSERT INTO "{0}" VALUES({1})' FROM "{0}";""".format(
-            table_name_ident,
+        # The INSERT target is inside a string literal in the SELECT.
+        q = """SELECT 'INSERT INTO "{0}" VALUES({1})' FROM "{2}";""".format(
+            table_name_ident.replace("'", "''"),
             ",".join(
                 """'||quote("{0}")||'""".format(col.replace('"', '""'))
                 for col in column_names
             ),
+            table_name_ident,
         )
         query_res = cu.execute(q)
         for row in query_res:
