@@ -49,3 +49,15 @@ def test_fts(db_and_path, tmpdir, fts_version):
         + "                content=[dogs]\n"
         + "            )"
     )
+
+
+def test_quoted_table_name_round_trip():
+    source = sqlite3.connect(":memory:")
+    table = '"Pat\'s ""notes"""'
+    source.execute("CREATE TABLE {} (note text)".format(table))
+    source.execute("INSERT INTO {} VALUES (?)".format(table), ("it's ok",))
+    restored = sqlite3.connect(":memory:")
+    restored.executescript("\n".join(iterdump(source)))
+    assert restored.execute("SELECT note FROM {}".format(table)).fetchall() == [
+        ("it's ok",)
+    ]
